@@ -1,0 +1,60 @@
+name: Construir APK de ASROB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Descomprimir proyecto ASROB
+        run: |
+          mkdir project
+          unzip -q ASROB_Android_Agenda_Offline.zip -d project
+
+      - name: Instalar dependencias
+        run: |
+          PACKAGE_FILE=$(find project -name package.json -print -quit)
+          PROJECT_DIR=$(dirname "$PACKAGE_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          cd "$PROJECT_DIR"
+          npm install
+
+      - name: Preparar Android
+        run: |
+          cd "$PROJECT_DIR"
+          npx cap add android
+
+      - name: Construir APK
+        run: |
+          cd "$PROJECT_DIR/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASROB-APK
+          path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+
