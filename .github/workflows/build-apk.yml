@@ -30,7 +30,6 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
 
       - name: Descomprimir proyecto
         run: |
@@ -52,8 +51,8 @@ jobs:
       - name: Preparar plataforma Android
         run: |
           cd "$PROJECT_DIR"
-          CAP_MAJOR=$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")
-          npm install "@capacitor/android@^${CAP_MAJOR}"
+          CAP_VERSION=$(node -p "require('@capacitor/core/package.json').version")
+          npm install "@capacitor/android@$CAP_VERSION"
           if [ ! -d android ]; then
             npx cap add android
           else
