@@ -1,4 +1,4 @@
-     
+
 name: Construir APK de ASROB
 
 on:
@@ -13,12 +13,12 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Preparar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Preparar Java
         uses: actions/setup-java@v5
@@ -27,12 +27,12 @@ jobs:
           java-version: 21
 
       - name: Preparar Android
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
 
-      - name: Aceptar licencias de Android
-        run: yes | sdkmanager --licenses
-
-      - name: Descomprimir proyecto ASROB
+      - name: Descomprimir proyecto
         run: |
           mkdir project
           unzip -q ASROB_Android_Agenda_Offline.zip -d project
@@ -40,24 +40,34 @@ jobs:
       - name: Instalar dependencias
         run: |
           PACKAGE_FILE=$(find project -name package.json -print -quit)
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "No se encontró package.json"
+            exit 1
+          fi
           PROJECT_DIR=$(dirname "$PACKAGE_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
           cd "$PROJECT_DIR"
           npm install
 
-      - name: Preparar aplicación Android
+      - name: Preparar plataforma Android
         run: |
           cd "$PROJECT_DIR"
-          npx cap add android
+          CAP_MAJOR=$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")
+          npm install "@capacitor/android@^${CAP_MAJOR}"
+          if [ ! -d android ]; then
+            npx cap add android
+          else
+            npx cap sync android
+          fi
 
       - name: Construir APK
         run: |
           cd "$PROJECT_DIR/android"
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon assembleDebug
 
       - name: Guardar APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: ASROB-APK
           path: ${{ env.PROJECT_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
